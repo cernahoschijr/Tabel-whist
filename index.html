@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f5a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Whist">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Tabel Whist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, fast, used at the card table between hands
+IDEA: the paper score sheet lying on the green felt
+PICTURE: the live hand panel + the sheet itself
+COLOUR/TYPE: felt green, ivory paper, card red; Barlow Condensed numerals + Inter
+LAYOUT: felt header with standings, paper panel for the hand, full sheet below */
+:root{color-scheme:light dark;--felt:light-dark(#0f5a43,#0b2e24);--felt2:light-dark(#0b4635,#071d17);--paper:light-dark(#fbf8f1,#17201c);--paper2:light-dark(#f1ebdd,#212c27);--ink:light-dark(#1d1b18,#ece7dc);--mut:light-dark(#6f685d,#98a29c);--red:light-dark(#c8102e,#ff6070);--ok:light-dark(#11734a,#62d49c);--line:light-dark(#e3dbc9,#2e3a34);--gold:#e9c46a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding:0 max(3vw,12px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{color:#fff;padding:max(14px,env(safe-area-inset-top)) env(safe-area-inset-right) 18px env(safe-area-inset-left);background:linear-gradient(180deg,var(--felt2),var(--felt))}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:0;flex:1;letter-spacing:.2px}
+.top h1 small{display:block;font:500 14px/1.3 Inter,sans-serif;opacity:.8;margin-top:3px}
+.ib{background:rgba(255,255,255,.12);border-radius:12px;padding:0 14px;font-weight:600;font-size:15px;white-space:nowrap}
+.ib:disabled{opacity:.35;cursor:default}
+.stand{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:14px}
+.pl{background:rgba(255,255,255,.1);border-radius:14px;padding:8px 10px;position:relative}
+.pl.lead{background:var(--paper);color:var(--ink)}
+.pl .n{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .t{font-size:34px;line-height:1}
+.pl .rk{position:absolute;top:8px;right:10px;font-size:12px;opacity:.7}
+.dots{display:flex;gap:3px;margin-top:4px;height:6px}
+.dots i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.2}
+.dots i.g{background:var(--gold);opacity:1}.dots i.r{background:#ff6b78;opacity:1}
+</style>
+<header><div class="wrap" id="head"></div></header>
+
+<style>
+main{background:var(--paper);border-radius:22px 22px 0 0;min-height:70vh;padding:18px 0 40px}
+.card{background:var(--paper2);border-radius:18px;padding:16px}
+.ph{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.ph h2{font:700 26px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.ph .meta{color:var(--mut);font-size:14px}
+.row{padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.rn{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-weight:600}
+.tag{font-size:12px;font-weight:600;background:var(--felt);color:#fff;border-radius:99px;padding:1px 8px}
+.rn .hint{margin-left:auto;font-size:13px;font-weight:400;color:var(--mut);white-space:nowrap}
+.chips{display:grid;gap:6px}
+.chip{background:var(--paper);border:1.5px solid var(--line);border-radius:12px;font:700 22px/1 "Barlow Condensed",sans-serif;max-width:64px;width:100%}
+.chip.on{background:var(--felt);border-color:var(--felt);color:#fff}
+.chip:disabled{opacity:.3;cursor:not-allowed}
+.chip.x{text-decoration:line-through;text-decoration-color:var(--red);opacity:.45}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.sum p{margin:0;font-size:14px;color:var(--mut)}
+.sum b{color:var(--ink)}
+.go{background:var(--red);color:#fff;border-radius:14px;padding:0 22px;font-weight:700;font-size:16px}
+.go:disabled{opacity:.35;cursor:not-allowed}
+.ghost{border:1.5px solid var(--line);border-radius:14px;padding:0 16px;font-weight:600}
+</style>
+<main><div class="wrap" id="app"></div></main>
+
+<style>
+.sheet{margin-top:22px}
+.sheet h3{font:700 22px/1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.scroll{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:14px;background:var(--paper)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--paper2);z-index:2;font-size:13px;max-width:90px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+td:first-child,th:first-child{position:sticky;left:0;background:var(--paper2);text-align:center;width:44px;z-index:1}
+thead th:first-child{z-index:3}
+td .b{font-size:12px;color:var(--mut);margin-right:5px}
+td .v{font-size:19px}
+td.ko .v{color:var(--red)}
+td.ok .v{color:var(--ok)}
+td .bo{font-size:11px;font-weight:700;color:#7a5a00;background:var(--gold);border-radius:6px;padding:0 4px;margin-left:4px}
+td.ko .bo{background:var(--red);color:#fff}
+tr.fut td{color:var(--mut);opacity:.55}
+tr.cur td{background:color-mix(in srgb,var(--gold) 22%,var(--paper))}
+td.dl{box-shadow:inset 0 -3px 0 var(--felt)}
+.legend{font-size:13px;color:var(--mut);margin-top:8px}
+</style>
+
+<style>
+.set h2{font:700 32px/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.set .lead{color:var(--mut);margin:0 0 16px;font-size:15px}
+.fld{margin-bottom:16px}
+.fld>label,.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.names{display:grid;gap:8px}
+.nm{display:flex;gap:8px;align-items:center}
+.nm span{width:24px;text-align:center;color:var(--mut)}
+input[type=text],input[type=number],select{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;min-height:44px}
+input[type=number]{width:84px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:3px}
+.seg button{border-radius:11px;font-weight:600}
+.seg button.on{background:var(--felt);color:#fff}
+.seg small{display:block;font-weight:400;font-size:12px;opacity:.8}
+.tg{display:flex;align-items:center;gap:12px;padding:8px 0;font-size:15px}
+.tg input{width:22px;height:22px;accent-color:var(--felt)}
+.inl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:15px}
+.rm{width:44px;border:1.5px solid var(--line);border-radius:12px;font-size:20px}
+.arch{margin-top:22px}
+.arch li{padding:8px 0;border-top:1px solid var(--line);font-size:14px;list-style:none}
+.arch ul{padding:0;margin:0}
+.end{text-align:center;padding:10px 0 4px}
+.end h2{font:700 44px/1.05 "Barlow Condensed",sans-serif;margin:6px 0}
+.pod{display:grid;gap:8px;max-width:420px;margin:14px auto}
+.pod div{display:flex;justify-content:space-between;background:var(--paper2);border-radius:12px;padding:10px 14px;font-weight:600}
+.pod div:first-child{background:var(--felt);color:#fff}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+tr.ed{cursor:pointer}tr.ed:hover td{background:color-mix(in srgb,var(--felt) 8%,var(--paper))}
+.lab{font-size:12px;color:var(--mut);margin:4px 0 3px}
+.warn{font-size:13px;color:var(--red);margin:8px 0 0}
+.stats{margin-top:22px}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sh h3{font:700 22px/1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+.stats td,.stats th{text-align:right;padding:8px 8px}
+.stats td:first-child,.stats th:first-child{text-align:left;width:auto;font-weight:600}
+.wa{display:inline-flex;align-items:center;min-height:44px;border-radius:14px;padding:0 16px;font-weight:600;background:#1f8f4e;color:#fff;text-decoration:none}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:11}
+#toast.on{opacity:1}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+#modal.on{display:flex}
+#modal .box{background:var(--paper);border-radius:18px;padding:20px;max-width:360px;width:100%}
+#modal p{margin:0 0 16px}
+#modal .btns{justify-content:flex-end}
+</style>
+<div id="toast" role="status"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><p id="mtxt"></p><div class="btns"><button class="ghost" id="mno">Renunță</button><button class="go" id="myes">Da</button></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='tabel-whist-v1',AKEY='tabel-whist-arhiva';
+let S=null,arch=[];
+let setup={names:['Ana','Bogdan','Cristi','Dana'],type:'181',bonus:true,len:5,val:10,skip1:false,restrict:true,first:0,wake:true};
+let wl=null;
+async function wake(){if(!S||setup.wake===false||wl||!('wakeLock' in navigator))return;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)}
+
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S=d.S||null;if(d.setup)setup=d.setup}arch=JSON.parse(localStorage.getItem(AKEY)||'[]')}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,setup}));localStorage.setItem(AKEY,JSON.stringify(arch.slice(0,15)))}catch(e){}}
+
+function sched(t,n){const r=[],rep=c=>{for(let i=0;i<n;i++)r.push(c)};
+  if(t==='181'){rep(1);for(let c=2;c<=7;c++)r.push(c);rep(8);for(let c=7;c>=2;c--)r.push(c);rep(1)}
+  else{rep(8);for(let c=7;c>=2;c--)r.push(c);rep(1);for(let c=2;c<=7;c++)r.push(c);rep(8)}
+  return r}
+
+function compute(){const n=S.players.length,tot=Array(n).fill(0),st=Array(n).fill(0),rows=[];
+  for(const r of S.rounds){const cells=[];
+    for(let p=0;p<n;p++){const b=r.bids[p],t=r.taken[p],ok=b===t,pts=ok?5+b:-Math.abs(t-b);let bon=0;
+      if(S.bonus.on&&!(S.bonus.skip1&&r.cards===1)){
+        st[p]=ok?(st[p]>0?st[p]+1:1):(st[p]<0?st[p]-1:-1);
+        if(st[p]>=S.bonus.len){bon=S.bonus.val;st[p]=0}else if(st[p]<=-S.bonus.len){bon=-S.bonus.val;st[p]=0}}
+      tot[p]+=pts+bon;cells.push({b,t,ok,bon,tot:tot[p]})}
+    rows.push(cells)}
+  return{tot,st,rows}}
+
+function info(){const n=S.players.length,sc=sched(S.type,n),i=S.rounds.length,done=i>=sc.length;
+  const dealer=(S.first+i)%n,order=[];for(let k=1;k<=n;k++)order.push((dealer+k)%n);
+  return{n,sc,i,done,cards:sc[i],dealer,order}}
+
+function ranking(tot){return tot.map((t,p)=>({p,t})).sort((a,b)=>b.t-a.t)}
+
+function dots(s){const L=S.bonus.len;if(!S.bonus.on)return'';let h='';for(let k=0;k<L-1;k++)h+=`<i class="${s>k?'g':s<-k?'r':''}"></i>`;return`<div class="dots" title="Serie pentru bonus">${h}</div>`}
+
+function renderHead(c){
+  if(!S){$('#head').innerHTML=`<div class="top"><h1>Tabel Whist<small>Scorul jocului, fără hârtie și pix</small></h1></div>`;return}
+  const I=info(),rk=ranking(c.tot);
+  const sub=I.done?'Joc încheiat':`Mâna ${I.i+1} din ${I.sc.length} · ${I.cards} ${I.cards===1?'carte':'cărți'} · împarte ${esc(S.players[I.dealer])}`;
+  $('#head').innerHTML=`<div class="top"><h1>Tabel Whist<small>${sub}</small></h1>
+  <button class="ib" data-a="undo" ${S.rounds.length||S.phase==='res'||S.cur.bids.some(v=>v!==null)?'':'disabled'}>↶ Înapoi</button>
+  <button class="ib" data-a="new">Joc nou</button></div>
+  <div class="stand">${S.players.map((nm,p)=>{const pos=rk.findIndex(x=>x.p===p)+1;return`<div class="pl ${pos===1&&S.rounds.length?'lead':''}"><span class="rk">#${pos}</span><div class="n">${esc(nm)}</div><div class="t num">${c.tot[p]}</div>${dots(c.st[p])}</div>`}).join('')}</div>`}
+
+function renderHand(){const I=info(),cu=S.cur,cols=`grid-template-columns:repeat(${I.cards+1},minmax(0,1fr))`;
+  const bidPhase=S.phase==='bid';let rows='';
+  const others=I.order.filter(p=>p!==I.dealer),othersDone=others.every(p=>cu.bids[p]!==null);
+  const sumOth=others.reduce((a,p)=>a+(cu.bids[p]||0),0),forb=S.restrict?I.cards-sumOth:-1;
+  for(const p of I.order){const isD=p===I.dealer;let hint='',ch='';
+    for(let v=0;v<=I.cards;v++){let dis=false,x=false,on;
+      if(bidPhase){on=cu.bids[p]===v;if(isD&&!othersDone)dis=true;if(isD&&othersDone&&v===forb){dis=true;x=true}}
+      else on=cu.taken[p]===v;
+      ch+=`<button class="chip ${on?'on':''} ${x?'x':''}" data-a="${bidPhase?'bid':'tk'}" data-p="${p}" data-v="${v}" ${dis?'disabled':''} aria-label="${v}">${v}</button>`}
+    if(bidPhase&&isD)hint=!othersDone?'licitează ultimul':(forb>=0&&forb<=I.cards&&S.restrict?`nu poate cere ${forb}`:'');
+    if(!bidPhase)hint=`a cerut <b class="num" style="font-size:17px">${cu.bids[p]}</b>`;
+    rows+=`<div class="row"><div class="rn">${esc(S.players[p])}${isD?'<span class="tag">împarte</span>':''}<span class="hint">${hint}</span></div><div class="chips" style="${cols}">${ch}</div></div>`}
+  let foot;
+  if(bidPhase){const all=cu.bids.every(v=>v!==null),s=cu.bids.reduce((a,v)=>a+(v||0),0);
+    const t=all?(s>I.cards?`se cer ${s-I.cards} în plus`:`rămân ${I.cards-s} nelicitate`):'';
+    foot=`<p>Licitat <b class="num">${s}</b> din <b class="num">${I.cards}</b>${t?' · '+t:''}</p><button class="go" data-a="okbid" ${all?'':'disabled'}>Gata licitația</button>`}
+  else{const all=cu.taken.every(v=>v!==null),s=cu.taken.reduce((a,v)=>a+(v||0),0),ok=all&&s===I.cards;
+    foot=`<p>Luate <b class="num">${s}</b> din <b class="num">${I.cards}</b>${all&&!ok?' · <b style="color:var(--red)">suma nu se potrivește</b>':''}</p><button class="go" data-a="okres" ${ok?'':'disabled'}>Salvează mâna</button>`}
+  return`<section class="card"><div class="ph"><h2>${bidPhase?'Cât cere fiecare?':'Câte a luat fiecare?'}</h2><span class="meta">${I.cards} ${I.cards===1?'carte':'cărți'} · începe ${esc(S.players[I.order[0]])}</span></div>${rows}<div class="sum">${foot}</div></section>`}
+
+function renderSheet(c){const I=info();
+  let h=`<thead><tr><th>Cărți</th>${S.players.map(n=>`<th>${esc(n)}</th>`).join('')}</tr></thead><tbody>`;
+  I.sc.forEach((cards,ri)=>{const dl=(S.first+ri)%I.n,row=c.rows[ri];
+    const past=ri<S.rounds.length,cls=past?'ed':ri===I.i?'cur':'fut';
+    h+=`<tr class="${cls}" ${past?`data-a="edit" data-r="${ri}" title="Atinge ca să corectezi mâna"`:''}><td class="num">${cards}</td>`;
+    for(let p=0;p<I.n;p++){const d=p===dl?' dl':'';
+      if(row){const x=row[p];h+=`<td class="${x.ok?'ok':'ko'}${d}"><span class="b num">${x.b}</span><span class="v num">${x.tot}</span>${x.bon?`<span class="bo">${x.bon>0?'+':''}${x.bon}</span>`:''}</td>`}
+      else if(ri===I.i&&S.cur.bids[p]!==null)h+=`<td class="${d}"><span class="b num">${S.cur.bids[p]}</span><span class="v num">·</span></td>`;
+      else h+=`<td class="${d}"></td>`}
+    h+='</tr>'});
+  return`<section class="sheet"><h3>Foaia de joc</h3><div class="scroll"><table>${h}</tbody></table></div><p class="legend">Cifra mică = cât a cerut, cifra mare = totalul. Verde = a făcut, roșu = n-a făcut. Linia de sub celulă arată cine a împărțit. Atinge un rând jucat ca să-l corectezi.${S.bonus.on?` Bonus ±${S.bonus.val} la ${S.bonus.len} mâini la rând${S.bonus.skip1?' (fără mâinile de 1)':''}.`:''}</p></section>`}
+
+function renderEdit(){const ri=S.edit,r=S.ed,n=S.players.length,dl=(S.first+ri)%n,cols=`grid-template-columns:repeat(${r.cards+1},minmax(0,1fr))`;
+  const chips=(arr,p,act)=>{let h='';for(let v=0;v<=r.cards;v++)h+=`<button class="chip ${arr[p]===v?'on':''}" data-a="${act}" data-p="${p}" data-v="${v}" aria-label="${v}">${v}</button>`;return`<div class="chips" style="${cols}">${h}</div>`};
+  let rows='';for(let k=1;k<=n;k++){const p=(dl+k)%n;
+    rows+=`<div class="row"><div class="rn">${esc(S.players[p])}${p===dl?'<span class="tag">împarte</span>':''}</div><div class="lab">A cerut</div>${chips(r.bids,p,'eb')}<div class="lab">A luat</div>${chips(r.taken,p,'et')}</div>`}
+  const st=r.taken.reduce((a,b)=>a+b,0),sb=r.bids.reduce((a,b)=>a+b,0),ok=st===r.cards;
+  return`<section class="card"><div class="ph"><h2>Corectezi mâna ${ri+1}</h2><span class="meta">${r.cards} ${r.cards===1?'carte':'cărți'} · scorurile de după ea se recalculează</span></div>${rows}
+  ${S.restrict&&sb===r.cards?`<p class="warn">Atenție: suma cererilor e egală cu numărul de cărți.</p>`:''}
+  <div class="sum"><p>Luate <b class="num">${st}</b> din <b class="num">${r.cards}</b>${ok?'':' · <b style="color:var(--red)">suma nu se potrivește</b>'}</p><span style="display:flex;gap:8px"><button class="ghost" data-a="edcancel">Renunță</button><button class="go" data-a="edsave" ${ok?'':'disabled'}>Salvează</button></span></div></section>`}
+
+function shareText(){const c=compute(),rk=ranking(c.tot),I=info();
+  return`🃏 Whist, ${new Date().toLocaleDateString('ro-RO')} (${I.done?'final':'după mâna '+S.rounds.length+' din '+I.sc.length})\n`+rk.map((x,k)=>`${k+1}. ${S.players[x.p]}: ${x.t}`).join('\n')}
+
+function renderStats(c){if(!S.rounds.length)return'';const n=S.players.length,L=S.rounds.length;
+  const rows=S.players.map((nm,p)=>{let made=0,run=0,best=0,bon=0,pen=0,lost=0;
+    c.rows.forEach(r=>{const x=r[p];if(x.ok){made++;run++;best=Math.max(best,run)}else{run=0;lost+=Math.abs(x.t-x.b)}if(x.bon>0)bon++;if(x.bon<0)pen++});
+    return{nm,made,pct:Math.round(made/L*100),best,bon,pen,lost,t:c.tot[p]}}).sort((a,b)=>b.t-a.t);
+  const wa='https://wa.me/?text='+encodeURIComponent(shareText());
+  return`<section class="stats"><div class="sh"><h3>Statistici</h3><button class="ghost" data-a="copy">Copiază rezultatul</button><a class="wa" href="${wa}" target="_blank" rel="noopener">Trimite pe WhatsApp</a></div>
+  <div class="scroll"><table><thead><tr><th>Jucător</th><th>Făcute</th><th>%</th><th>Serie max</th><th>Bonusuri</th><th>Penalizări</th><th>Mâini pierdute</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.nm)}</td><td class="num">${r.made}/${L}</td><td class="num">${r.pct}%</td><td class="num">${r.best}</td><td class="num">${r.bon}</td><td class="num">${r.pen}</td><td class="num">${L-r.made}</td></tr>`).join('')}
+  </tbody></table></div></section>`}
+
+function renderEnd(c){const rk=ranking(c.tot);
+  return`<section class="end"><p class="meta" style="color:var(--mut);margin:0">A câștigat</p><h2>${esc(S.players[rk[0].p])}</h2>
+  <div class="pod">${rk.map((x,k)=>`<div><span>${k+1}. ${esc(S.players[x.p])}</span><span class="num" style="font-size:20px">${x.t}</span></div>`).join('')}</div>
+  <div class="btns"><button class="go" data-a="again">Încă un joc, aceiași jucători</button><button class="ghost" data-a="reset">Jucători noi</button></div></section>`}
+
+function renderSetup(){const s=setup;
+  return`<section class="set"><h2>Joc nou</h2><p class="lead">Între 3 și 6 jucători. Ordinea de mai jos e ordinea de la masă.</p>
+  <div class="fld"><span class="lbl">Jucători</span><div class="names">${s.names.map((n,i)=>`<div class="nm"><span class="num">${i+1}</span><input type="text" id="nm${i}" value="${esc(n)}" placeholder="Nume jucător ${i+1}" maxlength="14" data-i="${i}" autocomplete="off">${s.names.length>3?`<button class="rm" data-a="rm" data-i="${i}" aria-label="Șterge jucătorul">×</button>`:''}</div>`).join('')}</div>
+  ${s.names.length<6?`<button class="ghost" style="margin-top:8px" data-a="add">+ Adaugă jucător</button>`:''}</div>
+  <div class="fld"><span class="lbl">Tipul jocului</span><div class="seg"><button class="${s.type==='181'?'on':''}" data-a="type" data-v="181">1 – 8 – 1<small>începe cu mâinile de 1</small></button><button class="${s.type==='818'?'on':''}" data-a="type" data-v="818">8 – 1 – 8<small>începe cu mâinile de 8</small></button></div></div>
+  <div class="fld"><label for="first">Împarte primul</label><select id="first">${s.names.map((n,i)=>`<option value="${i}" ${+s.first===i?'selected':''}>${esc(n||'Jucător '+(i+1))}</option>`).join('')}</select></div>
+  <div class="fld"><span class="lbl">Reguli</span>
+   <label class="tg"><input type="checkbox" id="restrict" ${s.restrict?'checked':''}> Cel care împarte nu poate închide suma licitată</label>
+   <label class="tg"><input type="checkbox" id="bonus" ${s.bonus?'checked':''}> Bonus pentru serii la rând</label>
+   <div class="inl" style="padding-left:34px"><label>Serie de <input type="number" id="len" min="2" max="10" value="${s.len}"> mâini</label><label>Bonus ± <input type="number" id="val" min="1" max="50" value="${s.val}"> puncte</label></div>
+   <label class="tg"><input type="checkbox" id="skip1" ${s.skip1?'checked':''}> Mâinile de 1 nu intră la bonus</label>
+   <label class="tg"><input type="checkbox" id="wake" ${s.wake!==false?'checked':''}> Ține ecranul aprins în timpul jocului</label></div>
+  <button class="go" style="width:100%" data-a="start">Începe jocul</button>
+  ${arch.length?`<div class="arch"><span class="lbl">Jocuri recente</span><ul>${arch.map(a=>`<li><b>${esc(a.w)}</b> a câștigat · ${esc(a.d)}<br><span style="color:var(--mut)">${a.r.map(x=>esc(x[0])+' '+x[1]).join(' · ')}</span></li>`).join('')}</ul></div>`:''}
+  <p class="legend">Punctaj: dacă faci exact cât ai cerut primești 5 + numărul cerut; dacă nu, pierzi diferența.</p></section>`}
+
+function render(){if(!S){renderHead();$('#app').innerHTML=renderSetup();return}
+  const c=compute(),I=info();renderHead(c);
+  $('#app').innerHTML=(S.edit!=null?renderEdit():I.done?renderEnd(c):renderHand())+renderSheet(c)+renderStats(c);save()}
+
+function readSetup(){setup.names=setup.names.map((_,i)=>($('#nm'+i)?.value||'').trim());
+  setup.first=+($('#first')?.value||0);setup.restrict=$('#restrict').checked;setup.bonus=$('#bonus').checked;setup.skip1=$('#skip1').checked;setup.wake=$('#wake').checked;
+  setup.len=Math.max(2,Math.min(10,+$('#len').value||5));setup.val=Math.max(1,Math.min(50,+$('#val').value||10))}
+
+function blank(n){return{bids:Array(n).fill(null),taken:Array(n).fill(null)}}
+function startGame(names){const n=names.length;
+  S={players:names,type:setup.type,first:Math.min(setup.first,n-1),restrict:setup.restrict,bonus:{on:setup.bonus,len:setup.len,val:setup.val,skip1:setup.skip1},rounds:[],phase:'bid',cur:blank(n)};save();render();scrollTo(0,0)}
+
+function finishArchive(){const c=compute(),rk=ranking(c.tot),d=new Date();
+  arch.unshift({w:S.players[rk[0].p],d:d.toLocaleDateString('ro-RO')+' '+d.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}),r:rk.map(x=>[S.players[x.p],x.t])})}
+
+let mfn=null;
+function ask(t,fn){$('#mtxt').textContent=t;mfn=fn;$('#modal').classList.add('on');$('#myes').focus()}
+$('#mno').onclick=()=>{$('#modal').classList.remove('on');mfn=null};
+$('#myes').onclick=()=>{$('#modal').classList.remove('on');const f=mfn;mfn=null;f&&f()};
+
+document.addEventListener('input',e=>{if(e.target.matches('.nm input')){setup.names[+e.target.dataset.i]=e.target.value;const o=$('#first')?.options[+e.target.dataset.i];if(o)o.textContent=e.target.value||'Jucător '+(+e.target.dataset.i+1)}});
+
+document.addEventListener('click',e=>{wake();const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,p=+b.dataset.p,v=+b.dataset.v;
+  if(a==='edit'){const r=S.rounds[+b.dataset.r];S.edit=+b.dataset.r;S.ed={cards:r.cards,bids:[...r.bids],taken:[...r.taken]};render();scrollTo({top:$('main').offsetTop,behavior:'smooth'});return}
+  if(a==='eb'||a==='et'){(a==='eb'?S.ed.bids:S.ed.taken)[p]=v;render();return}
+  if(a==='edcancel'){S.edit=null;S.ed=null;render();return}
+  if(a==='edsave'){const r=S.rounds[S.edit];r.bids=S.ed.bids;r.taken=S.ed.taken;const wasDone=info().done;S.edit=null;S.ed=null;if(wasDone){arch.shift();finishArchive()}render();toast('Mâna a fost corectată');return}
+  if(a==='copy'){const t=shareText();try{navigator.clipboard.writeText(t).then(()=>toast('Rezultatul a fost copiat'),()=>toast('Copierea nu e permisă aici, folosește WhatsApp'))}catch(err){toast('Copierea nu e permisă aici, folosește WhatsApp')}return}
+  if(S&&S.edit!=null&&a==='undo'){S.edit=null;S.ed=null;render();return}
+  if(!S&&['add','rm','type','start'].includes(a))readSetup();
+  if(a==='add'){setup.names.push('');render();$('#nm'+(setup.names.length-1))?.focus();save()}
+  else if(a==='rm'){setup.names.splice(+b.dataset.i,1);if(setup.first>=setup.names.length)setup.first=0;render();save()}
+  else if(a==='type'){setup.type=b.dataset.v;render();save()}
+  else if(a==='start'){const nm=setup.names.map((n,i)=>n||'Jucător '+(i+1));startGame(nm)}
+  else if(a==='bid'){S.cur.bids[p]=S.cur.bids[p]===v?null:v;
+    const I=info();if(p!==I.dealer&&S.cur.bids[I.dealer]!==null&&S.restrict){const s=I.order.filter(q=>q!==I.dealer).reduce((x,q)=>x+(S.cur.bids[q]||0),0);if(S.cur.bids[I.dealer]===I.cards-s)S.cur.bids[I.dealer]=null}
+    render()}
+  else if(a==='tk'){S.cur.taken[p]=S.cur.taken[p]===v?null:v;
+    if(S.cur.taken[p]!==null){const miss=S.cur.taken.map((x,i)=>x===null?i:-1).filter(i=>i>=0);
+      if(miss.length===1){const r=info().cards-S.cur.taken.reduce((x,y)=>x+(y||0),0);if(r>=0&&r<=info().cards)S.cur.taken[miss[0]]=r}}
+    render()}
+  else if(a==='okbid'){S.phase='res';render()}
+  else if(a==='okres'){const I=info();S.rounds.push({cards:I.cards,bids:[...S.cur.bids],taken:[...S.cur.taken]});S.phase='bid';S.cur=blank(I.n);
+    if(info().done)finishArchive();render();if(info().done)scrollTo(0,0)}
+  else if(a==='undo'){const I=info();
+    if(S.phase==='res'){S.phase='bid';S.cur.taken=Array(I.n).fill(null)}
+    else if(S.cur.bids.some(x=>x!==null))S.cur.bids=Array(I.n).fill(null);
+    else if(S.rounds.length){if(I.done)arch.shift();const r=S.rounds.pop();S.cur={bids:r.bids,taken:r.taken};S.phase='res'}
+    render()}
+  else if(a==='new')ask('Începi un joc nou? Jocul curent se pierde.',()=>{S=null;save();render()})
+  else if(a==='again'){const nm=S.players;setup.first=(S.first+1)%nm.length;startGame(nm)}
+  else if(a==='reset'){S=null;save();render()}
+});
+
+load();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
